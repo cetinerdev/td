@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 	"encoding/json"
-//	"encoding/base64"
+	"encoding/base64"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/cdproto/network"
 )
@@ -17,6 +17,7 @@ const (
 	remoteWS = "ws://127.0.0.1:9222"
 	urlFilter = "/v2/trackManifests/"
 	timeoutSec = 3000
+	prefix = "data:application/dash+xml;base64,"
 )
 
 
@@ -83,11 +84,21 @@ func getResponseBody(ctx context.Context, requestID network.RequestID, url strin
 	if err := json.Unmarshal(body, &r); err != nil {
         return
 	}
-    if err != nil {
-	    log.Printf("Error: %v\n", err)
-	    return
-    }
-	fmt.Println(r.Data.Attributes.Uri)
+	//fmt.Println(r.Data.Attributes.Uri)
+	// cut prefix with strings 
+	encoded := strings.TrimPrefix(r.Data.Attributes.Uri, prefix)
+	decoded , err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		log.Println("base64 decode error:", err)
+		return
+	}
+	fmt.Println(string(decoded))
+	
+
+	// decode base64
+	// decode xml 
+	// read r 
+	// from 0 to r+1 use the exact headers 
 }
 
 
