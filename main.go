@@ -7,7 +7,7 @@ import (
 //	"os"
 	"strings"
 	"time"
-//	"encoding/json"
+	"encoding/json"
 //	"encoding/base64"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/cdproto/network"
@@ -16,17 +16,17 @@ import (
 const (
 	remoteWS = "ws://127.0.0.1:9222"
 	urlFilter = "/v2/trackManifests/"
-	timeoutSec = 300
+	timeoutSec = 3000
 )
 
 
-//type Resp struct {
-//	data struct {
-//		attributes struct {
-//			uri string `json:"uri"`
-//		} `json:"attrributes`
-//	} `json:"hasan"`
-//}
+type Resp struct {
+	Data struct {
+		Attributes struct {
+			Uri string `json:"uri"`
+		} `json:"attributes`
+	} `json:"data"`
+}
 
 
 func main() {
@@ -39,21 +39,21 @@ func main() {
 	ctx, cancel = context.WithTimeout(ctx, timeoutSec*time.Second)
 	defer cancel()
 
-	if err := chromedp.Run(ctx, network.Enable()); err != nil {
+	if err := chromedp.Run(ctx,
+		network.Enable(),
+		chromedp.Navigate("https://tidal.com")); err != nil {
 		log.Fatal(err)
 	}
 
 	chromedp.ListenTarget(ctx, func(ev any) {
 		if resp, ok := ev.(*network.EventResponseReceived); ok {
 			if strings.Contains(resp.Response.URL, urlFilter) {
-				fmt.Println("Found:", resp.Response.URL)
+				//fmt.Println("Found:", resp.Response.URL)
 				go getResponseBody(ctx, resp.RequestID, resp.Response.URL)
 
 			}
 		}
 	})
-
-
 
 
 	fmt.Println("Something good about to happen")
@@ -73,16 +73,21 @@ func getResponseBody(ctx context.Context, requestID network.RequestID, url strin
     )
     
     if err != nil {
-	    log.Println("Error: %v\n", err)
+	    log.Printf("Error: %v\n", err)
 	    return
     }
-    //fmt.Println("Body:", string(body))
-   // var r Resp 
-   // if err := json.Unmarshal(body, &r); err != nil {
-   //         return
-   // }
-   // fmt.Println(r.data.attributes.uri)
-      			fmt.Println("Body:", string(body))
+	//fmt.Println("Body:", string(body))
+
+	// lets carve manifest
+	var r Resp 
+	if err := json.Unmarshal(body, &r); err != nil {
+        return
+	}
+    if err != nil {
+	    log.Printf("Error: %v\n", err)
+	    return
+    }
+	fmt.Println(r.Data.Attributes.Uri)
 }
 
 
