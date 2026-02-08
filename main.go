@@ -1,0 +1,94 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+//	"os"
+	"strings"
+	"time"
+//	"encoding/json"
+//	"encoding/base64"
+	"github.com/chromedp/chromedp"
+	"github.com/chromedp/cdproto/network"
+)
+
+const (
+	remoteWS = "ws://127.0.0.1:9222"
+	urlFilter = "/v2/trackManifests/"
+	timeoutSec = 300
+)
+
+
+//type Resp struct {
+//	data struct {
+//		attributes struct {
+//			uri string `json:"uri"`
+//		} `json:"attrributes`
+//	} `json:"hasan"`
+//}
+
+
+func main() {
+	allocCtx , cancel := chromedp.NewRemoteAllocator(context.Background(), remoteWS)
+	defer cancel()
+
+	ctx, cancel := chromedp.NewContext(allocCtx)
+	defer cancel()
+
+	ctx, cancel = context.WithTimeout(ctx, timeoutSec*time.Second)
+	defer cancel()
+
+	if err := chromedp.Run(ctx, network.Enable()); err != nil {
+		log.Fatal(err)
+	}
+
+	chromedp.ListenTarget(ctx, func(ev any) {
+		if resp, ok := ev.(*network.EventResponseReceived); ok {
+			if strings.Contains(resp.Response.URL, urlFilter) {
+				fmt.Println("Found:", resp.Response.URL)
+				go getResponseBody(ctx, resp.RequestID, resp.Response.URL)
+
+			}
+		}
+	})
+
+
+
+
+	fmt.Println("Something good about to happen")
+
+	<-ctx.Done()
+	fmt.Println("Finished!")
+}
+
+func getResponseBody(ctx context.Context, requestID network.RequestID, url string) {
+	var body []byte
+	err := chromedp.Run(ctx,
+	    chromedp.ActionFunc(func (c context.Context) error {
+		    var err error
+		    body, err = network.GetResponseBody(requestID).Do(c)
+		    return err
+	    }),
+    )
+    
+    if err != nil {
+	    log.Println("Error: %v\n", err)
+	    return
+    }
+    //fmt.Println("Body:", string(body))
+   // var r Resp 
+   // if err := json.Unmarshal(body, &r); err != nil {
+   //         return
+   // }
+   // fmt.Println(r.data.attributes.uri)
+      			fmt.Println("Body:", string(body))
+}
+
+
+
+
+
+
+
+
