@@ -4,22 +4,21 @@ import (
 	"context"
 	"fmt"
 	"log"
-//	"os"
+	//	"os"
+	"encoding/base64"
+	"encoding/json"
+	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/chromedp"
 	"strings"
 	"time"
-	"encoding/json"
-	"encoding/base64"
-	"github.com/chromedp/chromedp"
-	"github.com/chromedp/cdproto/network"
 )
 
 const (
-	remoteWS = "ws://127.0.0.1:9222"
-	urlFilter = "/v2/trackManifests/"
+	remoteWS   = "ws://127.0.0.1:9222"
+	urlFilter  = "/v2/trackManifests/"
 	timeoutSec = 3000
-	prefix = "data:application/dash+xml;base64,"
+	prefix     = "data:application/dash+xml;base64,"
 )
-
 
 type Resp struct {
 	Data struct {
@@ -29,9 +28,8 @@ type Resp struct {
 	} `json:"data"`
 }
 
-
 func main() {
-	allocCtx , cancel := chromedp.NewRemoteAllocator(context.Background(), remoteWS)
+	allocCtx, cancel := chromedp.NewRemoteAllocator(context.Background(), remoteWS)
 	defer cancel()
 
 	ctx, cancel := chromedp.NewContext(allocCtx)
@@ -56,7 +54,6 @@ func main() {
 		}
 	})
 
-
 	fmt.Println("Something good about to happen")
 
 	<-ctx.Done()
@@ -66,45 +63,36 @@ func main() {
 func getResponseBody(ctx context.Context, requestID network.RequestID, url string) {
 	var body []byte
 	err := chromedp.Run(ctx,
-	    chromedp.ActionFunc(func (c context.Context) error {
-		    var err error
-		    body, err = network.GetResponseBody(requestID).Do(c)
-		    return err
-	    }),
-    )
-    
-    if err != nil {
-	    log.Printf("Error: %v\n", err)
-	    return
-    }
+		chromedp.ActionFunc(func(c context.Context) error {
+			var err error
+			body, err = network.GetResponseBody(requestID).Do(c)
+			return err
+		}),
+	)
+
+	if err != nil {
+		log.Printf("Error: %v\n", err)
+		return
+	}
 	//fmt.Println("Body:", string(body))
 
 	// lets carve manifest
-	var r Resp 
+	var r Resp
 	if err := json.Unmarshal(body, &r); err != nil {
-        return
+		return
 	}
 	//fmt.Println(r.Data.Attributes.Uri)
-	// cut prefix with strings 
+	// cut prefix with strings
 	encoded := strings.TrimPrefix(r.Data.Attributes.Uri, prefix)
-	decoded , err := base64.StdEncoding.DecodeString(encoded)
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
 		log.Println("base64 decode error:", err)
 		return
 	}
 	fmt.Println(string(decoded))
-	
 
 	// decode base64
-	// decode xml 
-	// read r 
-	// from 0 to r+1 use the exact headers 
+	// decode xml
+	// read r
+	// from 0 to r+1 use the exact headers
 }
-
-
-
-
-
-
-
-
